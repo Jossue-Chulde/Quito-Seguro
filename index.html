@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quito Seguro</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        .location-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        #authModal {
+            display: none;
+        }
+        
+        #authModal.active {
+            display: flex;
+        }
+        
+        .details-panel {
+            display: none;
+        }
+        
+        .details-panel.active {
+            display: flex;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo-container">
+            <div class="logo-icon">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <h1 class="logo-text">QUITO<br>SEGURO</h1>
+        </div>
+        
+        <div class="user-actions">
+            <button id="loginBtn" class="btn btn-secondary">
+                <i class="fas fa-sign-in-alt"></i> <span class="btn-text">Iniciar Sesión</span>
+            </button>
+            <button id="registerBtn" class="btn btn-primary">
+                <i class="fas fa-user-plus"></i> <span class="btn-text">Registrarse</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Contenido Principal -->
+    <div class="container">
+        <aside class="sidebar">
+            <div class="filters">
+                <h3><i class="fas fa-filter"></i> Filtros</h3>
+                
+                <div class="filter-group">
+                    <label for="tipoPunto"><i class="fas fa-map-marker-alt"></i> Tipo de Punto:</label>
+                    <select id="tipoPunto" class="filter-select">
+                        <option value="all">Todos los tipos</option>
+                        <option value="1">Policía</option>
+                        <option value="2">Hospital</option>
+                        <option value="3">Bomberos</option>
+                        <option value="4">Centro de Atención</option>
+                    </select>
+                </div>
+                
+                <div class="filter-group">
+                    <label><i class="fas fa-sort-amount-down"></i> Ordenar por:</label>
+                    <select id="ordenarPor" class="filter-select">
+                        <option value="distancia">Distancia (cercano a lejano)</option>
+                        <option value="nombre">Nombre (A-Z)</option>
+                        <option value="tipo">Tipo</option>
+                    </select>
+                </div>
+                
+                <div class="filter-actions">
+                    <button id="btnMiUbicacion" class="btn btn-primary btn-block">
+                        <i class="fas fa-location-arrow"></i> <span>Mi Ubicación</span>
+                    </button>
+                    <button id="btnLimpiarFiltros" class="btn btn-secondary btn-block">
+                        <i class="fas fa-times"></i> <span>Limpiar filtros</span>
+                    </button>
+                </div>
+            </div>
+            <div class="puntos-lista">
+                <h3><i class="fas fa-map-marker-alt"></i> Puntos Cercanos</h3>
+                <div id="listaPuntos" class="lista-container">
+                    <div class="punto-item loading">
+                        <div class="punto-header">
+                            <span class="punto-nombre">Cargando puntos...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        <main class="main-content">
+            <div id="map"></div>
+            <div class="location-indicator" id="locationIndicator">
+                <i class="fas fa-spinner fa-spin"></i>
+                <span id="locationText">Obteniendo ubicación...</span>
+            </div>
+            <aside class="details-panel" id="detailsPanel">
+                <div class="details-header">
+                    <h3 id="detalleTitulo">Detalles del punto</h3>
+                    <button id="closeDetails" class="close-btn">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div id="detalleContenido" class="details-content">
+                </div>
+            </aside>
+        </main>
+    </div>
+    <div id="authModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Iniciar Sesión</h2>
+                <button id="closeModal" class="close-btn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="login">Iniciar Sesión</button>
+                    <button class="tab-btn" data-tab="register">Registrarse</button>
+                </div>
+                
+                <!-- Formulario Login -->
+                <form id="loginForm" class="auth-form active">
+                    <div class="form-group">
+                        <label for="emailLogin"><i class="fas fa-envelope"></i> Correo Electrónico</label>
+                        <input type="email" id="emailLogin" required placeholder="ejemplo@correo.com">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="passwordLogin"><i class="fas fa-lock"></i> Contraseña</label>
+                        <input type="password" id="passwordLogin" required placeholder="Mínimo 6 caracteres">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <i class="fas fa-sign-in-alt"></i> Ingresar
+                    </button>
+                </form>
+                
+                <!-- Formulario Registro -->
+                <form id="registerForm" class="auth-form">
+                    <div class="form-group">
+                        <label for="nombreRegistro"><i class="fas fa-user"></i> Nombre Completo</label>
+                        <input type="text" id="nombreRegistro" required placeholder="Tu nombre completo">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="emailRegistro"><i class="fas fa-envelope"></i> Correo Electrónico</label>
+                        <input type="email" id="emailRegistro" required placeholder="ejemplo@correo.com">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="telefonoRegistro"><i class="fas fa-phone"></i> Teléfono (opcional)</label>
+                        <input type="tel" id="telefonoRegistro" placeholder="0991234567">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="passwordRegistro"><i class="fas fa-lock"></i> Contraseña</label>
+                        <input type="password" id="passwordRegistro" required placeholder="Mínimo 6 caracteres">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="confirmPassword"><i class="fas fa-lock"></i> Confirmar Contraseña</label>
+                        <input type="password" id="confirmPassword" required placeholder="Repite la contraseña">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <i class="fas fa-user-plus"></i> Registrarse
+                    </button>
+                </form>
+                
+                <div class="modal-footer">
+                    <p class="info-text">
+                        <i class="fas fa-info-circle"></i> 
+                        <strong>Datos de prueba:</strong> admin@quito-seguro.com / admin123
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <footer class="footer">
+        <div class="footer-content">
+            <p class="copyright">© 2026 Quito Seguro - Sistema de Alertas y Puntos Seguros</p>
+            <div class="footer-links">
+                <a href="#" class="footer-link"><i class="fas fa-phone-alt"></i> Emergencias: 911</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
